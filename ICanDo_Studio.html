@@ -797,7 +797,8 @@ async function enlargeWing(key){
  return cv.toDataURL('image/png');
 }
 const banamongLearning={"K01":"0032e58fcf5c65f506","Y05":"6bec1bbcac0a412184","N03":"cbe44f13fa0853f084","S05":"0a5baba81603fcb8e0","N08":"01ff6196e6e7b52029","N10":"bf0b4d4729930b4ae7","S01":"0748f6a8caa7715a9f","S04":"af3cd7610965df3010","S32":"cc620e7ea405766e6b","N01":"f7d0ca89113f78a6de","N11":"43901d9110347f8870","N07":"6a34b5a582c80e406d","K11":"1c4a75ab71ee4883e1","K02":"beeb6b34db911f2d6c","X12":"5474eaa80305f4aa9e","S33":"7eb8bf50dba4019035","P02":"64b42fe376117e7543","P03":"757a0eca420a4f72f6","P04":"10f1cc92793ab52ecb","P13":"39698f0feeb56ff545","P14":"196df172c047cc68f1","P15":"dfad7ceb3ab5be2ace","P16":"711ac52fb9b697c644","P17":"da62f8ca5b774e45e5","P18":"157b6e7a1186b15359","K04":"d40244c30403759add","K05":"a451ca4cc2f15799d2","K06":"20c3b00c5c04f7502d","K07":"fb6e3256e500c58e77","K08":"bd605015258457db6b","K09":"f48e302d8f03084982","K10":"681ade7ced76b3f42b","K12":"753966187fb02f886d"};
-function learningKey(d){return d?.[1]==="바나몽" && banamongLearning[d[2]]}
+function isJobsonDance(d){return d?.[1]==='잡스온' && d[2]==='N02'}
+function learningKey(d){return isJobsonDance(d) ? '4db819eff72c54cc51' : d?.[1]==="바나몽" && banamongLearning[d[2]]}
 async function libCrop(d){
  if(learningKey(d))return original(learningKey(d));
  if(d[1]==='윙윙'){
@@ -988,7 +989,7 @@ const tileObserver=new ResizeObserver(entries=>{
    g.imageSmoothingQuality='high';
    g.drawImage(im,x,y,W,H);
    const pose=dualEntries[i];
-   if(pose?.[1]==='바나몽' && /^K(?:02|0[4-9]|1[0-2])$/.test(pose[2])){
+   if(isJobsonDance(pose) || pose?.[1]==='바나몽' && /^K(?:02|0[4-9]|1[0-2])$/.test(pose[2])){
      blendPoseThumbnail(g,im,x,y,W,H,pose[2] === "K02" ? .12 : .06);
      continue;
    }
