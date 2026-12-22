@@ -710,7 +710,7 @@ const banamongThumbs={"Y01":"data:image/webp;base64,UklGRtI5AABXRUJQVlA4IMY5AADQ
 function isBanamongRender(d) {
  return d[1]==='바나몽' && (d[0]===29 || d[0]===30) && Object.hasOwn(banamongThumbs,d[2]);
 }
-function banamongSource(code){return original(document.getElementById('banamong-'+code).textContent.trim())}
+function banamongSource(code){return original(banamongLearning[code] || document.getElementById('banamong-'+code).textContent.trim())}
 async function getBanamongPng(code) {
  const img = new Image();
  img.src = await banamongSource(code);
