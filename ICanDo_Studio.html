@@ -1231,18 +1231,20 @@ function tile(code,i,lib=false){
  return '<button class="tile" data-do="'+(lib?'refSelect':'poseSelect')+'" data-v="'+(lib?i:code)+'" aria-pressed="'+yes+'" title="'+esc((lib?d[1]+' · ':'')+p.code+' '+p.name+(i<0?' · 자유 조합':''))+'"><div>'+(d?'<img data-i="'+i+'" alt="">':'<div class="emptyimg">'+esc(code)+'</div>')+'</div>'+(yes?mark:'')+'<span>'+esc(lib?d[1]+' · '+p.name:p.name)+'</span>'+(lib?'<small>'+code+'</small>':'')+'</button>'
 }
 // Extend only the outer pixels into the margins. Local WebP files need no pixel readback.
-function fitPose(cv,im,w,h,centerX=.5){
+// 바나몽 원본에서 그림자를 제외한 캐릭터와 효과의 중심 (원본 픽셀).
+const banamongPoseCenters={K09:[553,630],K10:[456,620],K11:[490,623],K12:[478,623]};
+function fitPose(cv,im,w,h,centerX=.5,centerY=.5){
  cv.width=w;cv.height=h;
  const g=cv.getContext('2d'),iw=im.naturalWidth,ih=im.naturalHeight;
  const scale=Math.min(w/iw,h/ih);
  const W=Math.max(1,Math.round(iw*scale)),H=Math.max(1,Math.round(ih*scale));
- const x=Math.floor(w/2-W*centerX),y=Math.floor((h-H)/2);
+ const x=Math.floor(w/2-W*centerX),y=Math.floor(h/2-H*centerY);
  g.imageSmoothingQuality='high';
  g.drawImage(im,x,y,W,H);
  g.imageSmoothingEnabled=false;
- if(x)g.drawImage(cv,x,0,1,h,0,0,x,h);
+ if(x>0)g.drawImage(cv,x,0,1,h,0,0,x,h);
  if(w>x+W)g.drawImage(cv,x+W-1,0,1,h,x+W,0,w-x-W,h);
- if(y)g.drawImage(cv,0,y,w,1,0,0,w,y);
+ if(y>0)g.drawImage(cv,0,y,w,1,0,0,w,y);
  if(h>y+H)g.drawImage(cv,0,y+H-1,w,1,0,y+H,w,h-y-H);
 }
 
@@ -1259,7 +1261,7 @@ const stageObserver=new ResizeObserver(entries=>{
    const w=Math.round(width*ratio),h=Math.round(height*ratio);
    if(el.useBoard)el.src=boardPreview(im,w,h,true);
    else{
-     fitPose(el,im,w,h,el.poseCenterX);
+     fitPose(el,im,w,h,el.poseCenterX,el.poseCenterY);
    }
  }
 });
@@ -1278,7 +1280,9 @@ async function showPosePreview(el,src,d){
    canvas.style.filter=el.style.filter;
    canvas.setAttribute('role','img');
    canvas.setAttribute('aria-label',el.alt);
-   canvas.poseCenterX=el.poseCenterX;
+   const center=d[1]==='바나몽' && banamongPoseCenters[d[2]];
+   canvas.poseCenterX=center ? center[0]/im.naturalWidth : el.poseCenterX;
+   canvas.poseCenterY=center ? center[1]/im.naturalHeight : .5;
    el.replaceWith(canvas);
    el=canvas;
  }
