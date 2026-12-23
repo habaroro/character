@@ -296,6 +296,8 @@ body:has(#modalNew[open]){overflow:hidden}
 <div class="stack rightcol">
 <div class="pane grows options"><div class="row head"><h2>세부 설정</h2><button data-do="add" class="textbtn end"><i data-icon="plus"></i>옵션 추가</button></div>
 <div class="pairNew"><div><div class="label">표정</div><button id="expNew" class="field" data-do="expr"></button></div><div><div class="label">소품</div><button id="propNew" class="field" data-do="prop"></button></div></div>
+<div class="label">신체 비율</div><div id="bodyModes" class="row segmented"></div>
+<div class="muted" id="bodyHint" style="font-size:12px;margin-top:5px"></div>
 <div class="label">배경</div><div id="bgNew" class="choices"></div>
 <label for="extraNew" class="label">추가 요청 <span class="num">선택</span></label><textarea id="extraNew" placeholder="예) 눈을 살짝 감고 케이크를 양손으로 받쳐 주세요." maxlength="1800"></textarea>
 <div class="row label">마스터 참조 방식<button data-do="help" class="quiet square" title="참조 방식 안내"><i data-icon="help"></i></button></div>
@@ -1454,7 +1456,23 @@ function defaultLabel(x,k){
  return ko(pos(x)[k])
 }
 function fileRow(k,name){return '<div class="row filerow"><span class="tag">'+(k?'POSE':'MASTER')+'</span><span title="'+esc(name)+'">'+esc(name)+'</span>'+btn('saveFile',icon('download'),k,'end quiet square',name+' 저장')+btn('copyFile',icon('copy'),k,'quiet square',name+' 복사')+'</div>'}
+function canPose(x){return source(x)?.[1]===chars[x.ci].name}
+function bodyMode(x){return x.body==='custom'&&x.bodyNote?'custom':x.body==='master'||!canPose(x)?'master':'pose'}
+function chooseBody(v){
+ if(v!=='custom'){setState({body:v},turn);return}
+ dialog('신체 비율 직접 설정','<p>마스터 비율을 기준으로 바꿀 부분을 적어 주세요.</p><textarea id="bodyNote" class="full" aria-label="신체 비율 요청" maxlength="350" style="width:100%;min-height:110px;padding:12px" placeholder="예) 머리 크기는 그대로, 다리는 10% 짧게, 몸통은 조금 더 통통하게"></textarea>'+btn('applyBody','적용','','chosen'));
+ $('bodyNote').value=st.bodyNote||'';$('bodyNote').focus()
+}
+function applyBody(){
+ const note=$('bodyNote').value.trim();
+ if(!note){$('bodyNote').focus();return}
+ close();setState({body:'custom',bodyNote:note},turn)
+}
 function render(){
+ const bm=bodyMode(st);
+ html('bodyModes',['pose','master','custom'].map((v,i)=>btn('body',['포즈 기준','마스터 기준','직접 설정'][i],v,v===bm?'chosen':'')).join(''));
+ $('bodyModes').firstElementChild.disabled=!canPose(st);
+ txt('bodyHint',bm==='custom'?st.bodyNote:!canPose(st)?'같은 캐릭터의 동작 이미지가 있을 때 포즈 기준을 쓸 수 있어요.':bm==='pose'?'동작 이미지의 머리 크기와 팔다리 비율을 유지해요.':'마스터의 체형과 팔다리 길이를 유지해요.');
  persist();
  $('extraNew').placeholder=[1,5].includes(st.ci)?'예) 날개 두 개로 소품을 감싸고 활짝 웃는 모습':'예) 눈을 살짝 감고 활짝 웃는 모습';
  [...$('actors').children].forEach((b,i)=>{check(b,i===st.ci);b.lastChild.hidden=i!==st.ci});
@@ -1556,7 +1574,10 @@ function promptFor(x){
  let cam=x.angle===-1?'Match the POSE camera angle and body orientation.':('Yaw '+x.angle*45+'° · '+$('angle').options[x.angle].value+'. Rotate the entire posed body and props together, overriding the reference camera. '+angleGuide(c.name,$('angle').options[x.angle].value));
  if(x.angle>=3&&x.angle<=5)cam+=' Express emotion through posture. Allow the expression and props to be occluded naturally.';
  let bg=['Genuine transparent PNG with alpha, no backdrop, floor, checkerboard or baked shadow.','Plain white background.','High-key pale lavender background.'][x.bg];
- return ['# '+(d?'DUAL REFERENCE':'MASTER')+' — '+c.name+' / '+x.code+'\n'+ref,'# CHARACTER LOCK\n'+c.desc+'. '+c.risk+'\nFollow the actual MASTER over conflicting text. Match materials, proportions, colors, facial structure and limb lengths exactly. Preserve all original accessories where visible.','# ACTION\n'+action,'# CAMERA\n'+cam,'# OUTPUT\nOne centered full-body 3D character with comfortable margins. '+bg+' Preserve only symbols essential to the selected prop. No labels, captions, grids or turnaround sheet.','# AVOID\n'+c.negative+', extra limbs, cropped body, changed species, unrelated objects, duplicate characters.'].join('\n\n')
+ const bm=bodyMode(x);
+ const risk=bm==='master'?c.risk:c.risk.replace('MASTER face and proportions','MASTER face').replace('actual leg length and foot shape','foot shape').replace('preserve slim limbs and articulated','preserve articulated');
+ const shape=bm==='pose'?'POSE takes priority over MASTER for body proportions only. Match the POSE head-to-body ratio, torso height, limb lengths and thickness, foot size and silhouette in the selected view. Do not elongate the legs or torso or shrink the head.':bm==='custom'?'Use MASTER proportions except for these explicit body adjustments, which take priority: '+x.bodyNote:'Match MASTER body proportions and limb lengths exactly.';
+ return ['# '+(d?'DUAL REFERENCE':'MASTER')+' — '+c.name+' / '+x.code+'\n'+ref,'# CHARACTER LOCK\n'+c.desc+'. '+risk+'\nFollow the actual MASTER over conflicting text. Match materials, colors and facial structure exactly. Preserve all original accessories where visible.','# BODY PROPORTIONS\n'+shape,'# ACTION\n'+action,'# CAMERA\n'+cam,'# OUTPUT\nOne centered full-body 3D character with comfortable margins. '+bg+' Preserve only symbols essential to the selected prop. No labels, captions, grids or turnaround sheet.','# AVOID\n'+c.negative+', extra limbs, cropped body, changed species, unrelated objects, duplicate characters.'].join('\n\n')
 }
 function dialog(title,body,wide=false){
  box.onchange=null;if(spin){stop();stage()}$('toastNew').hidden=true;txt('dlgTitle',title);dlg.classList.toggle('wide',wide);box.innerHTML=body;box.scrollTop=0;if(!dlg.open)dlg.showModal()
@@ -1731,6 +1752,7 @@ const actions={sets,preset,packZip,
  pin:()=>{setState({pin:!st.pin});toast(st.pin?'캐릭터를 바꿔도 이 동작 이미지를 유지해요.':'다음 캐릭터부터 각자의 동작 이미지를 사용해요.')},
  showTurn:()=>{stop();turn=true;stage()},showPose:()=>{stop();turn=false;stage()},angle:v=>setState({angle:+v},true),rotate:v=>rotate(+v),match:()=>setState({angle:-1},false),spin:()=>{if(spin){setState({angle:previewAngle},true);return}previewAngle=viewIndex(st);spin=setInterval(()=>{previewAngle=(previewAngle+1)%8;stage()},770);stage()},zoom,
  free:()=>{if(source(st)){setState({ref:-1,expr:'',prop:'',pin:false},true);toast('마스터와 동작 문구만 사용해요.')}else{let i=match(st.code,st.ci);if(i>=0)setState({ref:i,angle:init.angle,expr:'',prop:''},false);else gallery(true)}},
+ body:chooseBody,applyBody,
  expr:()=>picker('expr'),prop:()=>picker('prop'),add,register,option:v=>{close();setState({[picking]:v==='-1'?'':options[picking][+v]})},bg:v=>setState({bg:+v}),mode:v=>setState({mode:+v}),link:setLink,storeLink:applyLink,
  draft,saveSheet,
  view,copy:()=>copyText(promptFor(st)),zip:()=>bundle([st]),masterZip:()=>bundle(chars.map((_,ci)=>({...st,ci})),true),saveFile:v=>fileAction(false,+v),copyFile:v=>fileAction(true,+v),batch,batchAll:k=>{let list=[...box.querySelectorAll('[data-batch='+k+']')],yes=!list.filter(a=>a.value!=='-1').every(a=>a.checked);list.forEach(a=>a.checked=a.value!=='-1'&&yes);countBatch()},batchZip:()=>bundle(selected('c').flatMap(ci=>selected('a').map(angle=>({...st,ci,angle}))))
