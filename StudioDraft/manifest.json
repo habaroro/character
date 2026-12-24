@@ -1,0 +1,12 @@
+{
+ "manifest_version":3,
+ "name":"ICanDo Studio – ChatGPT 초안",
+ "version":"1.0.0",
+ "permissions":["scripting"],
+ "host_permissions":["https://chatgpt.com/*"],
+ "background":{"service_worker":"worker.js"},
+ "content_scripts":[{
+  "matches":["file:///*ICanDo_Studio*.html","https://habaroro.github.io/character/ICanDo_Studio*.html"],
+  "js":["connect.js"]
+ }]
+}
